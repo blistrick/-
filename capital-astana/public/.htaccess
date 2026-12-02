@@ -1,0 +1,99 @@
+# Настройки сайта CAPITAL для хостинга на Apache (PS.kz и большинство хостингов).
+
+# ---------- Ошибки ----------
+ErrorDocument 404 /404.html
+
+# ---------- Безопасность ----------
+# Не показывать список файлов в папках
+Options -Indexes
+
+# Закрыть доступ к служебным файлам (.htaccess, .git и т. п.) и архивам
+<FilesMatch "^\.|\.(zip|rar|7z|tar|gz|bak|sql|log|ini|sh)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # Браузер не угадывает тип файла сам
+  Header always set X-Content-Type-Options "nosniff"
+  # Сайт нельзя встроить в чужую страницу (защита от кликджекинга)
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Другим сайтам передаётся только домен, без полного адреса страницы
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Сайту не нужны камера, микрофон, геолокация и платежи
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+  # Изоляция окна от вкладок, открытых по внешним ссылкам
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Политика безопасности содержимого: скрипты только с этого сайта,
+  # заявки только в Битрикс24 заказчика, встраивание только 3D-тура astana3d.kz.
+  # Если в index.html поменяются встроенные <script>, нужно обновить их sha256 здесь.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-8YldeqVfI+6C8taiWdb3bR2TX4BBge0aXq4N/cME2h4=' 'sha256-tJAVnyZQIdbdu48cK65ot80e/QpflSZFx2iiK5ZYMPw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://home.bitrix24.kz; frame-src https://astana3d.kz; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  # HSTS: браузер всегда открывает сайт по https (отправляется только при https)
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+  # Не раскрывать версию PHP, если хостинг её добавляет
+  Header always unset X-Powered-By
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # www.capital-development.kz → capital-development.kz (один адрес для поиска)
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ %{REQUEST_SCHEME}://%1%{REQUEST_URI} [R=301,L]
+
+  # http → https. ВКЛЮЧИТЬ ТОЛЬКО ПОСЛЕ ТОГО, как на хостинге включён SSL-сертификат
+  # (Let's Encrypt). Для этого убрать «#» в начале двух строк ниже.
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # /index.html → / (без дублей главной страницы)
+  RewriteCond %{THE_REQUEST} \s/index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ / [R=301,L]
+</IfModule>
+
+# ---------- Типы файлов ----------
+<IfModule mod_mime.c>
+  AddType image/avif .avif
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+  AddType video/mp4 .mp4
+  AddType image/svg+xml .svg
+  AddDefaultCharset utf-8
+  AddCharset utf-8 .html .css .js .xml .txt
+</IfModule>
+
+# ---------- Сжатие ----------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript text/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+# ---------- Кэширование ----------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 week"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType image/avif "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType video/mp4 "access plus 1 month"
+  ExpiresByType application/pdf "access plus 1 week"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Файлы в _astro имеют хэш в имени и никогда не меняются
+  <If "%{REQUEST_URI} =~ m#^/_astro/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  # lead.js без хэша в имени: кэш на час, чтобы правки быстро доходили до посетителей
+  <Files "lead.js">
+    Header set Cache-Control "public, max-age=3600"
+  </Files>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

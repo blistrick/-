@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Страница не найдена — CAPITAL</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121a2e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Alumni Sans";src:url(/fonts/alumni-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Alumni Sans";src:url(/fonts/alumni-sans-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0400-045F,U+2116}
+@font-face{font-family:Onest;src:url(/fonts/onest-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0400-045F,U+2116}
+:root{--night-950:#0c1220;--night-900:#121a2e;--night-700:#26314f;--stone-50:#f4f0e9;--stone-300:#c9bfad;--amber:#c9ae86}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 0%,var(--night-700) 0%,var(--night-900) 45%,var(--night-950) 100%);color:var(--stone-50);font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+header{padding:24px clamp(16px,5vw,56px)}
+.brand{font-family:"Alumni Sans",Onest,sans-serif;font-weight:600;font-size:28px;letter-spacing:.18em;color:var(--stone-50);text-decoration:none}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px clamp(16px,5vw,56px) 64px;max-width:960px}
+.code{font-family:"Alumni Sans",Onest,sans-serif;font-weight:300;font-size:clamp(120px,28vw,280px);line-height:.8;margin:0;color:var(--amber);letter-spacing:.02em}
+h1{font-family:"Alumni Sans",Onest,sans-serif;font-weight:500;font-size:clamp(34px,6vw,60px);line-height:1;margin:28px 0 16px;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0;max-width:52ch;font-size:17px;line-height:1.55;color:var(--stone-300)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;font:500 15px/1 Onest,system-ui,sans-serif;text-decoration:none;transition:background .2s,color .2s,border-color .2s}
+.btn-primary{background:var(--amber);color:var(--night-950)}
+.btn-primary:hover{background:var(--stone-50)}
+.btn-ghost{border:1px solid rgba(244,240,233,.3);color:var(--stone-50)}
+.btn-ghost:hover{border-color:var(--stone-50)}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+footer{padding:24px clamp(16px,5vw,56px);font-size:14px;color:var(--stone-300)}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">CAPITAL</a></header>
+<main>
+  <p class="code" aria-hidden="true">404</p>
+  <h1>Такой страницы нет</h1>
+  <p>Возможно, ссылка устарела или в адресе опечатка. Всё о бизнес-центре CAPITAL — офисы, планировки и цены — на главной странице.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">На главную</a>
+    <a class="btn btn-ghost" href="/#offices">Выбрать офис</a>
+    <a class="btn btn-ghost" href="tel:+77000919990">+7 700 091 99 90</a>
+  </div>
+</main>
+<footer>Бизнес-центр CAPITAL · Астана, Левый берег, ул. Бектурова</footer>
+</body>
+</html>
