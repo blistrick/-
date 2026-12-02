@@ -1,43 +1,28 @@
 import type { Config, Context } from "@netlify/functions"
 
-// Заявка с сайта → лид в Битрикс24.
-// Переменные окружения в Netlify (Site configuration → Environment variables, scope: Functions):
-//   BITRIX_WEBHOOK_URL  — входящий вебхук, например https://xxx.bitrix24.kz/rest/1/abc123/
-//   BITRIX_ASSIGNED_ID  — (необязательно) ID сотрудника-ответственного в Битрикс24
-//   LEAD_PHONE          — (необязательно) номер ответственного, по нему ищется сотрудник,
-//                         если BITRIX_ASSIGNED_ID не задан. По умолчанию +7 702 137 7400.
+// Заявка с сайта → CRM-форма Битрикс24 заказчика (форма №113).
+// Лид создаёт сам Битрикс по настройкам этой формы: ответственный, уведомления,
+// источник задаются в Битрикс24 → CRM → CRM-формы → форма 113.
+// Значения по умолчанию можно переопределить переменными окружения в Netlify.
+const B24_ADDRESS = Netlify.env.get("B24_FORM_ADDRESS") || "https://home.bitrix24.kz"
+const B24_FORM_ID = Netlify.env.get("B24_FORM_ID") || "113"
+const B24_FORM_SEC = Netlify.env.get("B24_FORM_SEC") || "5cz6j4"
+
+// Поле «Интересующая площадь, м2» в форме Битрикса и допустимые значения списка.
+const AREA_FIELD = "LEAD_UF_CRM_1566653738376"
+const AREA_VALUES = new Set(["2475", "2477", "2479", "2481", "2483", "2485"])
 
 const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "")
 
-async function bitrix(base: string, method: string, body: unknown) {
-  const res = await fetch(`${base.replace(/\/?$/, "/")}${method}.json`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok || data.error) throw new Error(`${method}: ${data.error_description || data.error || res.status}`)
-  return data.result
-}
-
-async function findAssignee(base: string, phone: string): Promise<number | undefined> {
-  const want = digits(phone).slice(-10)
-  try {
-    const users = await bitrix(base, "user.get", { FILTER: { ACTIVE: true } })
-    const hit = (users as any[]).find((u) =>
-      [u.PERSONAL_MOBILE, u.WORK_PHONE, u.PERSONAL_PHONE, u.UF_PHONE_INNER]
-        .some((p) => want && digits(p).endsWith(want)),
-    )
-    return hit ? Number(hit.ID) : undefined
-  } catch (e) {
-    console.warn("user lookup failed:", (e as Error).message)
-    return undefined
-  }
+function formatPhone(raw: string) {
+  let d = digits(raw)
+  if (d.length === 11 && d.startsWith("8")) d = "7" + d.slice(1)
+  if (d.length === 10) d = "7" + d
+  if (d.length !== 11) return raw
+  return `+${d[0]} (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}`
 }
 
 export default async (req: Request, _context: Context) => {
-  if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 })
-
   const type = req.headers.get("content-type") || ""
   const form: Record<string, string> = type.includes("application/json")
     ? await req.json()
@@ -51,41 +36,51 @@ export default async (req: Request, _context: Context) => {
   if (name.length < 2 || digits(phone).length < 10) {
     return Response.json({ ok: false, error: "invalid" }, { status: 400 })
   }
+  const area = AREA_VALUES.has(form.area) ? [form.area] : []
 
-  const base = Netlify.env.get("BITRIX_WEBHOOK_URL")
-  if (!base) {
-    console.error("BITRIX_WEBHOOK_URL is not set")
-    return Response.json({ ok: false, error: "not_configured" }, { status: 500 })
-  }
-
-  const assignedEnv = Netlify.env.get("BITRIX_ASSIGNED_ID")
-  const assignee = assignedEnv
-    ? Number(assignedEnv)
-    : await findAssignee(base, Netlify.env.get("LEAD_PHONE") || "+77021377400")
-
-  const area = (form.area || "").trim()
-  const comments = [
-    area && `Площадь: ${area}`,
-    form.description && `Комментарий: ${form.description}`,
-    `Источник: сайт ${new URL(req.url).host}`,
-  ].filter(Boolean).join("<br>")
+  const referer = req.headers.get("referer") || new URL(req.url).origin + "/"
+  const now = Math.floor(Date.now() / 1000)
+  const body = new FormData()
+  body.set("id", B24_FORM_ID)
+  body.set("sec", B24_FORM_SEC)
+  body.set("lang", "ru")
+  body.set("values", JSON.stringify({ CONTACT_NAME: [name], CONTACT_PHONE: [formatPhone(phone)], [AREA_FIELD]: area }))
+  body.set("consents", JSON.stringify({ AGREEMENT_1: "Y" }))
+  body.set("explicitConsents", JSON.stringify({ AGREEMENT_1: "Y" }))
+  body.set("displayedSubmitAgreements", "{}")
+  body.set("properties", "{}")
+  body.set("entities", "[]")
+  body.set("timeZoneOffset", "-300")
+  body.set("security_sign", "")
+  body.set("telemetry_sign", "")
+  body.set("attemptId", crypto.randomUUID())
+  body.set(
+    "trace",
+    JSON.stringify({
+      url: referer,
+      device: { isMobile: /Mobi/i.test(req.headers.get("user-agent") || "") },
+      tags: { ts: now, list: {}, gclid: null },
+      client: {},
+      pages: { list: [[referer, now, "Сайт бизнес-центра CAPITAL"]] },
+      gid: null,
+      previous: { list: [] },
+    }),
+  )
 
   try {
-    const id = await bitrix(base, "crm.lead.add", {
-      fields: {
-        TITLE: `Заявка с сайта CAPITAL — ${name}`,
-        NAME: name,
-        PHONE: [{ VALUE: phone, VALUE_TYPE: "WORK" }],
-        SOURCE_ID: "WEB",
-        SOURCE_DESCRIPTION: "Форма на сайте бизнес-центра CAPITAL",
-        COMMENTS: comments,
-        ...(assignee ? { ASSIGNED_BY_ID: assignee } : {}),
-      },
-      params: { REGISTER_SONET_EVENT: "Y" },
+    const res = await fetch(`${B24_ADDRESS}/bitrix/services/main/ajax.php?action=crm.site.form.fill`, {
+      method: "POST",
+      headers: { Origin: new URL(referer).origin, Referer: referer },
+      body,
     })
-    return Response.json({ ok: true, id })
+    const data: any = await res.json().catch(() => ({}))
+    if (!res.ok || data.status === "error" || (data.errors && data.errors.length) || data.data?.result === "error") {
+      console.error("bitrix form fill failed:", res.status, JSON.stringify(data).slice(0, 1000))
+      return Response.json({ ok: false, error: "crm" }, { status: 502 })
+    }
+    return Response.json({ ok: true })
   } catch (e) {
-    console.error("lead create failed:", (e as Error).message)
+    console.error("bitrix form fill error:", (e as Error).message)
     return Response.json({ ok: false, error: "crm" }, { status: 502 })
   }
 }
