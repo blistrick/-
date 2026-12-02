@@ -26,7 +26,7 @@ Options -Indexes
   # Политика безопасности содержимого: скрипты только с этого сайта,
   # заявки только в Битрикс24 заказчика, встраивание только 3D-тура astana3d.kz.
   # Если в index.html поменяются встроенные <script>, нужно обновить их sha256 здесь.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-8YldeqVfI+6C8taiWdb3bR2TX4BBge0aXq4N/cME2h4=' 'sha256-tJAVnyZQIdbdu48cK65ot80e/QpflSZFx2iiK5ZYMPw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://home.bitrix24.kz; frame-src https://astana3d.kz; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-z9UqC6AjlHgUCXBYPhyhe+TC4QAZ/tq2avizymUJNIc=' 'sha256-tJAVnyZQIdbdu48cK65ot80e/QpflSZFx2iiK5ZYMPw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://home.bitrix24.kz; frame-src https://astana3d.kz; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
   # HSTS: браузер всегда открывает сайт по https (отправляется только при https)
   Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
   # Не раскрывать версию PHP, если хостинг её добавляет
