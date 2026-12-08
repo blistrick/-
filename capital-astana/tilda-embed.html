@@ -1,5 +1,7 @@
 <!-- Код для Tilda: страница /businesscenter → блок «T123 HTML-код».
-     Показывает сайт CAPITAL на весь экран поверх страницы Tilda. -->
+     Показывает сайт CAPITAL на весь экран поверх страницы Tilda.
+     Ссылка на сайт получает метку времени, поэтому посетители всегда видят свежую версию
+     без обновления страницы. -->
 <style>
   html, body { overflow: hidden !important; }
   #capital-site { position: fixed; inset: 0; z-index: 2147483000; background: #121a2e; }
@@ -7,8 +9,12 @@
 </style>
 <div id="capital-site">
   <iframe
-    src="https://blistrick.github.io/-/capital/"
+    id="capital-frame"
     title="Бизнес-центр CAPITAL"
     allow="fullscreen; autoplay; gyroscope; accelerometer; xr-spatial-tracking; clipboard-write"
     allowfullscreen></iframe>
 </div>
+<script>
+  document.getElementById('capital-frame').src =
+    'https://blistrick.github.io/-/capital/?v=' + Math.floor(Date.now() / 60000);
+</script>
